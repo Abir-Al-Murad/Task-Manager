@@ -1,10 +1,8 @@
 import 'package:email_validator/email_validator.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:taskmanager/data/models/user_model.dart';
-import 'package:taskmanager/data/services/network_caller.dart';
-import 'package:taskmanager/data/urls.dart';
-import 'package:taskmanager/ui/controllers/auth_controller.dart';
+import 'package:get/get.dart';
+import 'package:taskmanager/ui/controllers/sign_in_controller.dart';
 import 'package:taskmanager/ui/screens/forgot_password_email.dart';
 import 'package:taskmanager/ui/screens/main_nav_bar_holder_screen.dart';
 import 'package:taskmanager/widgets/centered_circular_progress_indicator.dart';
@@ -26,7 +24,8 @@ class _SigninscreenState extends State<Signinscreen> {
   final TextEditingController _emailTEController = TextEditingController(text: 'jiyarshoinik@gmail.com');
   final TextEditingController _passwordTEController = TextEditingController(text: '10takadeo');
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  bool _signInProgress = false;
+  // final SignInController _singInController = SignInController();
+  final SignInController _singInController = Get.find<SignInController>();
 
   @override
   void dispose() {
@@ -72,7 +71,6 @@ class _SigninscreenState extends State<Signinscreen> {
                     controller: _passwordTEController,
                     obscureText: true,
                     decoration: InputDecoration(hintText: "Password"),
-                    // autovalidateMode: AutovalidateMode.onUserInteraction,
                     validator: (String? value) {
                       if ((value?.length ?? 0) <= 6) {
                         return 'Enter a valid password';
@@ -82,13 +80,18 @@ class _SigninscreenState extends State<Signinscreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  Visibility(
-                    visible: _signInProgress == false,
-                    replacement: CenteredCircularProgressIndicator(),
-                    child: ElevatedButton(
-                      onPressed: _onTapSignInButton,
-                      child: Icon(Icons.arrow_circle_right_outlined),
-                    ),
+                  GetBuilder<SignInController>(
+                    // init: _singInController,
+                    builder: (cntrler) {
+                      return Visibility(
+                        visible: cntrler.inProgress == false,
+                        replacement: CenteredCircularProgressIndicator(),
+                        child: ElevatedButton(
+                          onPressed: _onTapSignInButton,
+                          child: Icon(Icons.arrow_circle_right_outlined),
+                        ),
+                      );
+                    }
                   ),
                   const SizedBox(height: 32),
                   Center(
@@ -141,31 +144,15 @@ class _SigninscreenState extends State<Signinscreen> {
   }
 
   Future<void> _signIn() async {
-    _signInProgress = true;
-    setState(() {});
-    Map<String,String> requestBody = {
-      'email':_emailTEController.text.trim(),
-      'password': _passwordTEController.text
-    };
-    NetworkResponse response = await NetworkCaller.postRequest(
-      url: Urls.loginUrl,
-      body: requestBody,
-      isFromLogin: true
-    );
-    if(response.isSuccess){
-      User_Model usermodel = User_Model.fromJson(response.body!['data']);
-      String token = response.body!['token'];
-      await AuthController.saveUserData(usermodel, token);
-      if (!mounted) return;
-      Navigator.pushNamedAndRemoveUntil(context, MainNavBarHolderScreen.name, (predicate)=>false);
+    final bool isSuccess = await _singInController.signIn(_emailTEController.text.trim(), _passwordTEController.text);
+    if(isSuccess){
+      Get.offAllNamed(MainNavBarHolderScreen.name);
     }else{
-      _signInProgress = false;
-      setState(() {
-
-      });
-      showSnackBarMessage(context, response.errorMessage!);
+      if(mounted){
+        showSnackBarMessage(context, _singInController.errorMessage!);
+      }
     }
-  }
+  } 
 
   void _onTapSignUpButton() {
     Navigator.pushNamed(context, Signupscreen.name);

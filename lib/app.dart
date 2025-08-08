@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:taskmanager/controller_binder.dart';
 import 'package:taskmanager/ui/screens/SignInScreen.dart';
 import 'package:taskmanager/ui/screens/SignUpScreen.dart';
 import 'package:taskmanager/ui/screens/add_new_task_screen.dart';
@@ -16,7 +18,7 @@ class Task_Manager extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return GetMaterialApp(
       navigatorKey: navigator,
       theme: ThemeData(
         colorSchemeSeed: Colors.green,
@@ -61,6 +63,7 @@ class Task_Manager extends StatelessWidget {
         )
       ),
       initialRoute: '/splash',
+      initialBinding: ControllerBinder(),
       routes:{
         SplashScreen.name:(context)=> SplashScreen(),
         Signinscreen.name:(context)=> Signinscreen(),
