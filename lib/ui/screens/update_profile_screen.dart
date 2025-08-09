@@ -239,7 +239,6 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
       body: requestBody,
     );
 
-    // Stop loading
     _updateProfileInProgress = false;
     if (mounted) {
       setState(() {});
@@ -261,12 +260,11 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
       await AuthController.updateUserData(usermodel);
       _passwordTEController.clear();
 
-      // Show success message safely
       WidgetsBinding.instance.addPostFrameCallback((_) {
         showSnackBarMessage(context, "Profile Updated");
       });
     } else {
-      // Show error message safely
+
       WidgetsBinding.instance.addPostFrameCallback((_) {
         showSnackBarMessage(context, response.errorMessage!);
       });

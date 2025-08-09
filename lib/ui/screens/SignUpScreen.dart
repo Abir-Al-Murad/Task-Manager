@@ -1,8 +1,9 @@
 import 'package:email_validator/email_validator.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:taskmanager/data/services/network_caller.dart';
-import 'package:taskmanager/data/urls.dart';
+import 'package:get/get.dart';
+import 'package:taskmanager/ui/controllers/sign_up_controller.dart';
+import 'package:taskmanager/ui/screens/SignInScreen.dart';
 import 'package:taskmanager/widgets/centered_circular_progress_indicator.dart';
 import 'package:taskmanager/widgets/screen_background.dart';
 import 'package:taskmanager/widgets/snack_bar_message.dart';
@@ -23,8 +24,8 @@ class _SignupscreenState extends State<Signupscreen> {
   final TextEditingController _phoneTEController = TextEditingController();
   final TextEditingController _passwordTEController = TextEditingController();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final SignUpController _controller = Get.put(SignUpController());
 
-  bool _SignUpinProgress = false;
 
   @override
   void dispose() {
@@ -58,7 +59,6 @@ class _SignupscreenState extends State<Signupscreen> {
                   TextFormField(
                     controller: _emailTEController,
                     textInputAction: TextInputAction.next,
-                    // autovalidateMode: AutovalidateMode.always,
                     decoration: InputDecoration(hintText: "Email"),
                     validator: (String? value) {
                       String email = value ?? "";
@@ -72,7 +72,6 @@ class _SignupscreenState extends State<Signupscreen> {
                   TextFormField(
                     controller: _firstnameTEController,
                     textInputAction: TextInputAction.next,
-                    // autovalidateMode: AutovalidateMode.always,
                     decoration: InputDecoration(hintText: "First name"),
                     validator: (String? value) {
                       if (value?.trim().isEmpty ?? true) {
@@ -85,7 +84,6 @@ class _SignupscreenState extends State<Signupscreen> {
                   TextFormField(
                     controller: _lastnameTEController,
                     textInputAction: TextInputAction.next,
-                    // autovalidateMode: AutovalidateMode.always,
                     decoration: InputDecoration(hintText: "Last name"),
                     validator: (String? value) {
                       if (value?.trim().isEmpty ?? true) {
@@ -99,7 +97,6 @@ class _SignupscreenState extends State<Signupscreen> {
                     controller: _phoneTEController,
                     textInputAction: TextInputAction.next,
                     keyboardType: TextInputType.phone,
-                    // autovalidateMode: AutovalidateMode.always,
                     decoration: InputDecoration(hintText: "Mobile"),
                     validator: (String? value) {
                       if (value?.trim().isEmpty ?? true) {
@@ -115,7 +112,6 @@ class _SignupscreenState extends State<Signupscreen> {
                     obscureText: true,
                     textInputAction: TextInputAction.done,
                     decoration: InputDecoration(hintText: "Password"),
-                    // autovalidateMode: AutovalidateMode.onUserInteraction,
                     validator: (String? value) {
                       if ((value?.length ?? 0) <= 6) {
                         return 'Enter a valid password';
@@ -125,13 +121,17 @@ class _SignupscreenState extends State<Signupscreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  Visibility(
-                    visible: _SignUpinProgress == false,
-                    replacement: CenteredCircularProgressIndicator(),
-                    child: ElevatedButton(
-                      onPressed: _onTapSignUpButton,
-                      child: Icon(Icons.arrow_circle_right_outlined),
-                    ),
+                  GetBuilder<SignUpController>(
+                    builder: (controller) {
+                      return Visibility(
+                        visible: controller.inProgress == false,
+                        replacement: CenteredCircularProgressIndicator(),
+                        child: ElevatedButton(
+                          onPressed: _onTapSignUpButton,
+                          child: Icon(Icons.arrow_circle_right_outlined),
+                        ),
+                      );
+                    }
                   ),
                   const SizedBox(height: 32),
                   Center(
@@ -176,29 +176,16 @@ class _SignupscreenState extends State<Signupscreen> {
   }
 
   Future<void> _signUP() async {
-    _SignUpinProgress = true;
-    setState(() {});
-    Map<String, String> requestBody = {
-      "email": _emailTEController.text.trim(),
-      "firstName": _firstnameTEController.text.trim(),
-      "lastName": _lastnameTEController.text.trim(),
-      "mobile": _phoneTEController.text.trim(),
-      "password": _passwordTEController.text,
-    };
-    NetworkResponse response = await NetworkCaller.postRequest(
-      url: Urls.registrationUrl,
-      body: requestBody,
-    );
-    _SignUpinProgress = false;
-    setState(() {
-
-    });
-    if (response.isSuccess) {
+    final bool result = await _controller.signup(_emailTEController.text.trim(), _passwordTEController.text, _firstnameTEController.text.trim(), _lastnameTEController.text.trim(), _phoneTEController.text.trim());
+    print(result);
+    if(result == true){
       _clearTextFields();
-      showSnackBarMessage(context, "Registration has been success. Please Login");
-    } else {
-      showSnackBarMessage(context,response.errorMessage!);
-
+      showSnackBarMessage(context, "Successfully signup");
+      Get.offAllNamed(Signinscreen.name);
+    }else{
+      if(mounted) {
+        showSnackBarMessage(context, _controller.errorMessage!);
+      }
     }
   }
 
@@ -216,5 +203,5 @@ class _SignupscreenState extends State<Signupscreen> {
     _passwordTEController.clear();
   }
 
-  void _onTapForgotPasswordButton() {}
 }
+

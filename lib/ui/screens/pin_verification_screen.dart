@@ -1,10 +1,9 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:get/get_core/src/get_main.dart';
 import 'package:pin_code_fields/pin_code_fields.dart';
-import 'package:taskmanager/data/models/reset_data_model.dart';
-import 'package:taskmanager/data/services/network_caller.dart';
-import 'package:taskmanager/data/urls.dart';
-import 'package:taskmanager/ui/controllers/auth_controller.dart';
+import 'package:taskmanager/ui/controllers/pin_verification_controller.dart';
 import 'package:taskmanager/ui/screens/SignInScreen.dart';
 import 'package:taskmanager/ui/screens/change_password.dart';
 import 'package:taskmanager/widgets/centered_circular_progress_indicator.dart';
@@ -25,7 +24,7 @@ class Pin_Verification_Screen extends StatefulWidget {
 class _Pin_Verification_ScreenState extends State<Pin_Verification_Screen> {
   final TextEditingController _otpTEController = TextEditingController();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  bool _verfyingOTP = false;
+  final PinVerificationController _controller = Get.find<PinVerificationController>();
 
   @override
   void dispose() {
@@ -83,25 +82,22 @@ class _Pin_Verification_ScreenState extends State<Pin_Verification_Screen> {
                     ),
                     animationDuration: Duration(milliseconds: 300),
                     backgroundColor: Colors.white,
-                    // enableActiveFill: true,
                     controller: _otpTEController,
-                    // onChanged: (value) {
-                    //   print(value);
-                    //   setState(() {
-                    //     currentText = value;
-                    //   });
-                    // },
                     appContext: context, //context mane this screen
                   ),
                   const SizedBox(height: 16),
 
-                  Visibility(
-                    visible: _verfyingOTP == false,
-                    replacement: CenteredCircularProgressIndicator(),
-                    child: ElevatedButton(
-                      onPressed: _onTapSubmitButton,
-                      child: Text("Verify"),
-                    ),
+                  GetBuilder<PinVerificationController>(
+                    builder: (contler) {
+                      return Visibility(
+                        visible: contler.inProgress == false,
+                        replacement: CenteredCircularProgressIndicator(),
+                        child: ElevatedButton(
+                          onPressed: _onTapSubmitButton,
+                          child: Text("Verify"),
+                        ),
+                      );
+                    }
                   ),
                   const SizedBox(height: 32),
                   Center(
@@ -137,8 +133,7 @@ class _Pin_Verification_ScreenState extends State<Pin_Verification_Screen> {
   }
 
   void _onTapSignInButton() {
-    Navigator.pushNamedAndRemoveUntil(
-        context, Signinscreen.name, (predicate) => false);
+    Get.offAllNamed(Signinscreen.name);
   }
 
   void _onTapSubmitButton() {
@@ -146,27 +141,35 @@ class _Pin_Verification_ScreenState extends State<Pin_Verification_Screen> {
   }
 
   Future<void> _vefiryOTP() async {
-    _verfyingOTP = true;
-    if (mounted) setState(() {});
 
-    NetworkResponse response = await NetworkCaller.getRequest(
-      url: Urls.verifyOTPUrl(widget.email, _otpTEController.text),
-    );
-
-    if (!mounted) return;
-
-    _verfyingOTP = false;
-    setState(() {});
-
-    if (response.isSuccess) {
-      ResetModel.otp = _otpTEController.text;
-      _otpTEController.clear(); // safe because mounted checked
-      showSnackBarMessage(context, response.body!['data']);
-      Navigator.pushNamed(context, Change_Password_screen.name);
-    } else {
-      _otpTEController.clear(); // safe because mounted checked
-      showSnackBarMessage(context, response.errorMessage!);
+    final bool result = await _controller.vefiryOTP(widget.email.trim(), _otpTEController.text);
+    if(result){
+      _otpTEController.clear();
+      showSnackBarMessage(context, _controller.responseMessage!);
+      Get.toNamed(Change_Password_screen.name);
+    }else{
+      _otpTEController.clear();
+      showSnackBarMessage(context, _controller.errorMessage!);
     }
+
+    // NetworkResponse response = await NetworkCaller.getRequest(
+    //   url: Urls.verifyOTPUrl(widget.email, _otpTEController.text),
+    // );
+    //
+    // if (!mounted) return;
+    //
+    // _verfyingOTP = false;
+    // setState(() {});
+    //
+    // if (response.isSuccess) {
+    //   ResetModel.otp = _otpTEController.text;
+    //   _otpTEController.clear(); // safe because mounted checked
+    //   showSnackBarMessage(context, response.body!['data']);
+    //   Navigator.pushNamed(context, Change_Password_screen.name);
+    // } else {
+    //   _otpTEController.clear(); // safe because mounted checked
+    //   showSnackBarMessage(context, response.errorMessage!);
+    // }
   }
 
 

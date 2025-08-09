@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:taskmanager/data/models/task_model.dart';
-import 'package:taskmanager/data/services/network_caller.dart';
+import 'package:get/get.dart';
+import 'package:get/get_core/src/get_main.dart';
+import 'package:taskmanager/ui/controllers/completed_task_list_controller.dart';
 import 'package:taskmanager/widgets/Task_Card.dart';
 import 'package:taskmanager/widgets/snack_bar_message.dart';
 
-import '../../data/urls.dart';
 
 class CompletedTaskListScreen extends StatefulWidget {
   const CompletedTaskListScreen({super.key});
@@ -14,13 +14,13 @@ class CompletedTaskListScreen extends StatefulWidget {
 }
 
 class _CompletedTaskListScreenState extends State<CompletedTaskListScreen> {
-  bool _getCompletedTaskInProgress = false;
-  List<TaskModel> _completedtaskList = [];
+  final CompletedTaskListController _controller = Get.find<CompletedTaskListController>();
+
   @override
   void initState() {
 
     WidgetsBinding.instance.addPostFrameCallback((_){
-      _getCompletedTaskList();
+      _controller.getCompletedTaskList();
 
     });
     super.initState();
@@ -29,45 +29,27 @@ class _CompletedTaskListScreenState extends State<CompletedTaskListScreen> {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8),
-      child: ListView.builder(
-          itemCount: _completedtaskList.length,
-          itemBuilder: (context, index) {
-            return TaskCard(taskType: TaskType.completed,taskModel: _completedtaskList[index], onStatusUpadate: () {
-              _getCompletedTaskList();
-            },);
+      child: GetBuilder<CompletedTaskListController>(
+        builder: (cntrler) {
+          if (cntrler.inProgress) {
+            return const Center(child: CircularProgressIndicator());
           }
+          if (cntrler.errorMessage != null) {
+            showSnackBarMessage(context, _controller.errorMessage!);
+            return Center(child: Text("Something Wrong"),);
+          }
+          return ListView.builder(
+                itemCount: cntrler.completedTaskList.length,
+                itemBuilder: (context, index) {
+                  return TaskCard(taskType: TaskType.completed,taskModel: cntrler.completedTaskList[index], onStatusUpadate: () {
+                    cntrler.getCompletedTaskList();
+                  },);
+                }
+            );
+
+        }
       ),
     );
-
-  }
-  Future<void> _getCompletedTaskList()async{
-    setState(() {
-      _getCompletedTaskInProgress = true;
-    });
-    NetworkResponse response = await NetworkCaller.getRequest(url: Urls.getCompletedTaskUrl);
-    if(response.isSuccess){
-      print('success');
-      //Model e list akare nibo
-      List<TaskModel> list = [];
-      for(Map<String,dynamic> jsonData in response.body!['data']){
-        list.add(TaskModel.fromJson(jsonData));
-      }
-      _completedtaskList = list;
-      print(_completedtaskList);
-    }else{
-      if(mounted){
-        showSnackBarMessage(context, response.errorMessage!);
-
-      }
-    }
-    print('ok');
-    _getCompletedTaskInProgress = false;
-    if(mounted){
-      setState(() {
-
-      });
-    }
-
 
   }
 

@@ -1,9 +1,9 @@
 import 'package:email_validator/email_validator.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:taskmanager/data/models/reset_data_model.dart';
-import 'package:taskmanager/data/services/network_caller.dart';
-import 'package:taskmanager/data/urls.dart';
+import 'package:get/get.dart';
+import 'package:get/get_core/src/get_main.dart';
+import 'package:taskmanager/ui/controllers/forget_password_controller.dart';
 import 'package:taskmanager/ui/screens/pin_verification_screen.dart';
 import 'package:taskmanager/widgets/centered_circular_progress_indicator.dart';
 import 'package:taskmanager/widgets/screen_background.dart';
@@ -22,7 +22,7 @@ class Forgot_Password_Email extends StatefulWidget {
 class _Forgot_Password_EmailState extends State<Forgot_Password_Email> {
   final TextEditingController _emailTEController = TextEditingController();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  bool _forgotbuttonInProgress = false;
+  final ForgotPasswordController _controller = Get.find<ForgotPasswordController>();
   @override
   void dispose() {
     _emailTEController.dispose();
@@ -58,7 +58,6 @@ class _Forgot_Password_EmailState extends State<Forgot_Password_Email> {
                   TextFormField(
                     controller: _emailTEController,
                     textInputAction: TextInputAction.next,
-                    // autovalidateMode: AutovalidateMode.always,
                     decoration: InputDecoration(hintText: "Email"),
                     validator: (String? value){
                       String email = value??"";
@@ -70,13 +69,17 @@ class _Forgot_Password_EmailState extends State<Forgot_Password_Email> {
                   ),
                   const SizedBox(height: 16),
 
-                  Visibility(
-                    visible: _forgotbuttonInProgress == false,
-                    replacement: CenteredCircularProgressIndicator(),
-                    child: ElevatedButton(
-                      onPressed: _onTapSubmitButton,
-                      child: Icon(Icons.arrow_circle_right_outlined),
-                    ),
+                  GetBuilder<ForgotPasswordController>(
+                    builder: (controller) {
+                      return Visibility(
+                        visible: controller.inProgress == false,
+                        replacement: CenteredCircularProgressIndicator(),
+                        child: ElevatedButton(
+                          onPressed: _onTapSubmitButton,
+                          child: Icon(Icons.arrow_circle_right_outlined),
+                        ),
+                      );
+                    }
                   ),
                   const SizedBox(height: 32),
                   Center(
@@ -123,30 +126,13 @@ class _Forgot_Password_EmailState extends State<Forgot_Password_Email> {
 
 
   void _onTapForgotPasswordButton() async{
-    _forgotbuttonInProgress = true;
-    setState(() {
 
-    });
-    NetworkResponse response = await NetworkCaller.getRequest(url: Urls.forgotPasswordUrl(_emailTEController.text.trim()));
-    if(mounted){
-      _forgotbuttonInProgress = false;
-      setState(() {
-
-      });
-    }
-    if (!mounted) return;
-
-    if (response.isSuccess) {
-      showSnackBarMessage(context, response.body!['data']);
-      ResetModel.email = _emailTEController.text;
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => Pin_Verification_Screen(email: _emailTEController.text),
-        ),
-      );
-    } else {
-      showSnackBarMessage(context, response.errorMessage!);
+    bool result = await _controller.sendResetEmail(_emailTEController.text.trim());
+    if(result){
+      showSnackBarMessage(context, _controller.responseMessage!);
+      Get.to(Pin_Verification_Screen(email: _emailTEController.text));
+    }else{
+      showSnackBarMessage(context, _controller.errorMessage!);
     }
 
 

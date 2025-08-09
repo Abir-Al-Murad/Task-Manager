@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:taskmanager/data/models/task_model.dart';
-import 'package:taskmanager/data/services/network_caller.dart';
-import 'package:taskmanager/data/urls.dart';
+import 'package:get/get.dart';
+import 'package:get/get_core/src/get_main.dart';
+import 'package:taskmanager/ui/controllers/cancelled_task_list_controller.dart';
 import 'package:taskmanager/widgets/Task_Card.dart';
-import 'package:taskmanager/widgets/snack_bar_message.dart';
 
 class CancelledTaskListScreen extends StatefulWidget {
   const CancelledTaskListScreen({super.key});
@@ -13,58 +12,37 @@ class CancelledTaskListScreen extends StatefulWidget {
 }
 
 class _CancelledTaskListScreenState extends State<CancelledTaskListScreen> {
-  bool _getCancelledTaskInProgress = false;
-  List<TaskModel> _cancelledtaskList = [];
+  final CancelledTaskController _controller = Get.find<CancelledTaskController>();
+
   @override
   void initState() {
-    WidgetsBinding.instance.addPostFrameCallback((_){
-      _getCompletedTaskList();
-    });
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _controller.getCancelledTaskList();
+    });
   }
+
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      child: ListView.builder(
-          itemCount: _cancelledtaskList.length,
+    return GetBuilder<CancelledTaskController>(
+      builder: (ctl) {
+        if (ctl.inProgress) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (ctl.errorMessage != null) {
+          return Center(child: Text(ctl.errorMessage!));
+        }
+        return ListView.builder(
+          itemCount: ctl.cancelledTaskList.length,
           itemBuilder: (context, index) {
-            return TaskCard(taskType: TaskType.cancelled,taskModel: _cancelledtaskList[index], onStatusUpadate: () {
-              _getCompletedTaskList();
-            },);
-          }
-      ),
+            return TaskCard(
+              taskType: TaskType.cancelled,
+              taskModel: ctl.cancelledTaskList[index],
+              onStatusUpadate: ctl.getCancelledTaskList,
+            );
+          },
+        );
+      },
     );
-
   }
-  Future<void> _getCompletedTaskList()async{
-    setState(() {
-      _getCancelledTaskInProgress = true;
-    });
-    NetworkResponse response = await NetworkCaller.getRequest(url: Urls.getCancelledTaskUrl);
-    if(response.isSuccess){
-      print('success');
-      //Model e list akare nibo
-      List<TaskModel> list = [];
-      for(Map<String,dynamic> jsonData in response.body!['data']){
-        list.add(TaskModel.fromJson(jsonData));
-      }
-      _cancelledtaskList = list;
-      print(_cancelledtaskList);
-    }else{
-      if(mounted){
-        showSnackBarMessage(context, response.errorMessage!);
-      }
-    }
-    print('ok');
-    _getCancelledTaskInProgress = false;
-    if(mounted){
-      setState(() {
-
-      });
-    }
-
-
-  }
-
 }

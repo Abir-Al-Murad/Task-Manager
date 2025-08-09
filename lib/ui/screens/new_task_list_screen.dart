@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:taskmanager/data/models/task_model.dart';
 import 'package:taskmanager/data/models/task_status_count_model.dart';
 import 'package:taskmanager/data/services/network_caller.dart';
 import 'package:taskmanager/data/urls.dart';
@@ -69,9 +68,6 @@ class _NewTaskListScreenState extends State<NewTaskListScreen> {
                     visible: controller.inProgress == false,
                     replacement: CenteredCircularProgressIndicator(),
                     child: ListView.builder(
-                      // primary: false,
-                      // shrinkWrap: true,
-                      // physics: NeverScrollableScrollPhysics(),
                       itemCount: controller.newTaskList.length,
                       itemBuilder: (context, index) {
                         return TaskCard(

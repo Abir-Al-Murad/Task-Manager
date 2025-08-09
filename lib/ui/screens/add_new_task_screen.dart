@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:taskmanager/data/services/network_caller.dart';
-import 'package:taskmanager/data/urls.dart';
+import 'package:get/get.dart';
+import 'package:get/get_core/src/get_main.dart';
+import 'package:taskmanager/ui/controllers/add_new_task_controller.dart';
 import 'package:taskmanager/ui/screens/main_nav_bar_holder_screen.dart';
 import 'package:taskmanager/widgets/TMAppBar.dart';
 import 'package:taskmanager/widgets/centered_circular_progress_indicator.dart';
@@ -20,7 +21,7 @@ class _AddNewTaskScreenState extends State<AddNewTaskScreen> {
   final TextEditingController _titleTEController = TextEditingController();
   final TextEditingController _descriptionTEController = TextEditingController();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  bool _addNewTaskInProgress = false;
+  final AddNewTaskController _controller = Get.put(AddNewTaskController());
 
   @override
   Widget build(BuildContext context) {
@@ -69,10 +70,14 @@ class _AddNewTaskScreenState extends State<AddNewTaskScreen> {
 
                 ),
                 const SizedBox(height: 16,),
-                Visibility(
-                    visible: _addNewTaskInProgress == false,
-                    replacement: CenteredCircularProgressIndicator(),
-                    child: ElevatedButton(onPressed: _onTapSubmitButton, child: Icon(Icons.arrow_circle_right_outlined)))
+                GetBuilder<AddNewTaskController>(
+                  builder: (cntrler) {
+                    return Visibility(
+                        visible: cntrler.inProgress == false,
+                        replacement: CenteredCircularProgressIndicator(),
+                        child: ElevatedButton(onPressed: _onTapSubmitButton, child: Icon(Icons.arrow_circle_right_outlined)));
+                  }
+                )
 
               ],
             ),
@@ -87,28 +92,16 @@ class _AddNewTaskScreenState extends State<AddNewTaskScreen> {
     }
   }
   Future<void> _addNewTask()async{
-    _addNewTaskInProgress = true;
-    setState(() {});
-    Map<String,String> requestBody = {
-        "title":_titleTEController.text.trim(),
-        "description": _descriptionTEController.text.trim(),
-        "status":"New"
 
-    };
-    _addNewTaskInProgress = false;
-    setState(() {
-
-    });
-    NetworkResponse response = await NetworkCaller.postRequest(url: Urls.createNewTask,body: requestBody);
-    if(response.isSuccess){
+    final bool result = await _controller.addNewTask(_titleTEController.text.trim(), _descriptionTEController.text.trim());
+    if(result){
       _titleTEController.clear();
       _descriptionTEController.clear();
       showSnackBarMessage(context, "Added New Task");
-      Navigator.pushNamedAndRemoveUntil(context, MainNavBarHolderScreen.name,(predicate)=>false);
+      Get.offAllNamed(MainNavBarHolderScreen.name);
     }else{
-      showSnackBarMessage(context, response.errorMessage!);
+      showSnackBarMessage(context, _controller.errorMessage!);
     }
-
   }
   @override
   void dispose() {
